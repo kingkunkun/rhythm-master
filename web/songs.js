@@ -1,6 +1,6 @@
 /**
  * Rhythm Master HTML5 - Songs & Chart Engine
- * 4 首原创/经典改编电音曲目 + 4K/5K/6K × 简单/一般/困难 精准对拍谱面生成器
+ * 原创/经典改编电音曲目 + 4K/5K/6K × 简单/一般/困难 精准对拍谱面生成器
  * 完整包含：单键 (tap)、长条 (hold)、箭头滑键 (flick)、蛇形滑条 (snake)
  */
 (function (global) {
@@ -51,7 +51,8 @@
 
     for (let bar = 0; bar < bars; bar++) {
       const barTime = startOffset + bar * 4 * beat;
-      const chord = chords[bar % chords.length];
+      const cadence = bar === bars - 1 && config.cadence;
+      const chord = cadence || chords[bar % chords.length];
       const section =
         bar < 4 ? 'intro' : bar < 12 ? 'verse' : bar < 24 ? 'chorus' : bar < 28 ? 'climax' : 'outro';
 
@@ -77,7 +78,11 @@
           continue;
         }
 
-        if (drumStyle === 'fourOnFloor') {
+        if (drumStyle === 'halfTime') {
+          if (s === 0 || s === 10) audioEvents.push({ t, inst: 'kick', vel: 0.68 });
+          if (s === 8) audioEvents.push({ t, inst: 'snare', vel: 0.48 });
+          if (isOffbeat) audioEvents.push({ t, inst: 'hat', vel: 0.17 });
+        } else if (drumStyle === 'fourOnFloor') {
           if (isBeat) audioEvents.push({ t, inst: 'kick', vel: section === 'climax' ? 1.0 : 0.88 });
           if (s === 4 || s === 12) audioEvents.push({ t, inst: 'snare', vel: 0.78 });
           if (isOffbeat) audioEvents.push({ t, inst: 'hat', vel: 0.35, open: s === 14 });
@@ -108,12 +113,13 @@
         if (section === 'intro' && bar < 2) break;
         const t = barTime + s * step;
         const octaveBoost = bassStyle === 'octave' && (s / 2) % 2 === 1 ? 12 : 0;
+        if (bassStyle === 'sustain' && s % 8 !== 0) continue;
         if (bassStyle === 'pulse' && s % 4 === 0 && section !== 'climax') continue;
         audioEvents.push({
           t,
           inst: 'bass',
           midi: root + octaveBoost,
-          dur: step * 1.75,
+          dur: step * (bassStyle === 'sustain' ? 7 : 1.75),
           vel: section === 'chorus' || section === 'climax' ? 0.65 : 0.48,
         });
       }
@@ -137,7 +143,9 @@
       // 5. 主旋律 + 节奏锚点
       const patternSet =
         section === 'chorus' || section === 'climax' ? climaxMelody : melodyPattern;
-      const barPattern = patternSet[bar % patternSet.length];
+      const barPattern = cadence
+        ? [{ s: 0, m: cadence.lead, len: 12, acc: true }]
+        : patternSet[bar % patternSet.length];
 
       for (let i = 0; i < barPattern.length; i++) {
         const note = barPattern[i];
@@ -151,7 +159,7 @@
           midi,
           dur: dur * 0.95,
           vel: note.acc ? 0.56 : 0.44,
-          timbre: section === 'climax' ? 'supersaw' : timbre,
+          timbre: drumStyle !== 'halfTime' && section === 'climax' ? 'supersaw' : timbre,
         });
 
         musicalCues.push({
@@ -372,6 +380,109 @@
         musicalCues: neonBuilt.musicalCues,
       },
     ];
+  }
+
+  // 三组新曲。每小节八格，1~9 为调内音级，a、b 为高音 3、4，- 为延音，. 为休止。
+  // 曲目标识、标题、速度、主音 MIDI、调式、和弦级数、主歌、副歌。
+  const tracks = [
+    ['lagoon', '浅海来信', 82, 65, 'major', '1645',
+      '3-5-68-- 6-53-21- 4-6-54-- 2--3-5--', '8-985-3- 6-8532-- 4-6-89a- 9-75-2--'],
+    ['glass', '玻璃风铃', 88, 67, 'major', '4156',
+      '6--54-3- 5-321--- 2-57-52- 3--21---', '4-68-6a- 8-53-58- 75-29-7- 68-53---'],
+    ['lantern', '灯下独白', 92, 69, 'minor', '1671',
+      '3-21-3-- 4--36--- 2-42-75- 53-21---', '5-85-39- 8-6-4-3- 7--92-4- 32-15---'],
+    ['saturn', '土星慢车', 96, 64, 'minor', '3415',
+      '5--7-5-- 6-4-3-2- 1--3-58- 7-5-2---', 'a--9875- 6-8-4-64 5--83-5- 2-5-79--'],
+    ['tea', '茉莉气泡', 100, 66, 'major', '2511',
+      '2-46-4-- 5--2-32- 3-58-65- 3---2-1-', '6-46-89- 75-2-57- 8a-9-85- 3-2-1---'],
+    ['postcard', '夏日明信片', 104, 65, 'major', '1564',
+      '13-5-32- 2--5-7-- 68-5-3-- 4-6-54--', '58-8-9a- 9--7-5-2 36-8-a8- 6-5-4---'],
+    ['snow', '初雪回声', 108, 67, 'minor', '6415',
+      '6-8-65-3 4-64-32- 3-5-38-- 2--579--', '8-6-a-98 6-4-868- 53-1-35- 7-2-5---'],
+    ['ferry', '月亮渡口', 112, 63, 'major', '4536',
+      '4-6-8--6 5-7-9--5 35-7-53- 6-3-2---', '68-a-8b- 97-5-79- a7-5-a97 86-3-6--'],
+
+    ['candy', '跳跳糖', 116, 65, 'major', '1465',
+      '3-3-5.65 4-68-6-- 3-3-6.85 72-5-2--', '8.8-53-5 6.8-a86- 3.6-89a- 95-7-5--'],
+    ['metro', '末班地铁', 119, 68, 'minor', '1765',
+      '1-35-8-5 4-2-7.42 3-68-6-4 5-2-5---', '8-35.58- 7-24.97- 6-46.86- 5.7-952-'],
+    ['soda', '橘子汽水', 121, 67, 'major', '4516',
+      '6.45-68- 7.52-57- 8.35-32- 3-6-8---', '4-68a-68 9-75-2-5 8-539-85 6-3-1---'],
+    ['radio', '午夜电台', 124, 66, 'minor', '4167',
+      '4--6-86- 5-3.15-- 6--8-a8- 7-4.27--', '864-6-4- 853-5-3- a86-8-6- 9-7-4-2-'],
+    ['sunset', '落日公路', 126, 64, 'major', '1354',
+      '5-13-5-6 7-35-7-8 9-75-42- 6-54-6--', '8a-5-35- 7a-5-37- 95-7-2-5 46-8-64-'],
+    ['prism', '棱镜派对', 130, 69, 'minor', '1367',
+      '15-3-1.3 37-5-3.5 48-6-4.6 7-42-7--', '5-3-8589 7-5-9757 6-4-8686 7-9-4---'],
+    ['pixel', '像素心跳', 134, 65, 'major', '6251',
+      '6.6-38-6 42-6-4-2 5.5-27-5 31-5-3--', '368-6863 246-4642 257-9752 358-3---'],
+    ['orbit', '环形舞池', 138, 67, 'minor', '1673',
+      '3-51-3-5 6.48-64- 7-42-7-9 5.37-53-', '858-3.58 a86-4.68 979-4.79 a75-3---'],
+
+    ['jet', '逆风起飞', 143, 64, 'minor', '1647',
+      '135-53-1 468-86-4 468-64-6 724-75--', '858a9853 686a8654 468b8648 975-7-9-'],
+    ['comet', '彗星尾迹', 146, 66, 'major', '4536',
+      '4864-68- 5975-79- 3753-57- 6386-3--', 'a-86b-86 9-759-75 a-75a-75 8685-3--'],
+    ['vector', '矢量穿梭', 149, 67, 'minor', '1514',
+      '1-535-31 2-757-52 3-858-53 4-686-4-', '13585358 25797579 1358a853 46-86-4-'],
+    ['tide', '潮汐引擎', 152, 65, 'minor', '6175',
+      '6-48-648 5-38-538 7-49-749 5-27-5--', 'a86-4868 853-1353 974-2797 752-5-7-'],
+    ['flare', '红莲焰火', 156, 69, 'minor', '1437',
+      '53-15-35 64-26-46 75-37-57 97-49-7-', '8-535853 6-424864 7-535975 9-747-2-'],
+    ['pulse', '脉冲矩阵', 162, 64, 'major', '6451',
+      '36368-63 46468-64 57579-75 53538-5-', 'a8686863 b8686864 97575752 85353-1-'],
+    ['warp', '光速折返', 171, 66, 'minor', '1764',
+      '15-815-8 27-927-9 36-836-8 46-84-6-', '85135853 97247974 86346864 8646-4--'],
+    ['zenith', '天顶风暴', 180, 67, 'minor', '1345',
+      '1358-531 3579-753 4689-864 5797-52-', '8a859853 79a79573 68b68642 57975-2-'],
+  ];
+
+  const collections = [
+    { name: '舒缓', color: '#00bcae', shade: '#2351ad', drum: 'halfTime', bass: 'sustain' },
+    { name: '律动', color: '#ff6597', shade: '#8130da', drum: 'fourOnFloor', bass: 'pulse' },
+    { name: '疾速', color: '#ff9c42', shade: '#d92059', drum: 'driving', bass: 'octave' },
+  ];
+
+  function arrangeTrack([id, title, bpm, root, mode, changes, verse, chorus], index) {
+    const band = Math.floor(index / 8);
+    const style = collections[band];
+    const scale = mode === 'major' ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10];
+    const pitch = degree => root + scale[(degree - 1) % 7] + 12 * Math.floor((degree - 1) / 7);
+    const chords = Array.from(changes, digit => {
+      const d = Number(digit);
+      return { bass: pitch(d) - 24, notes: [d, d + 2, d + 4].map(n => pitch(n) - 12) };
+    });
+    function phrase(score) {
+      return score.split(' ').map(bar => {
+        const notes = [];
+        for (let i = 0; i < bar.length; i++) {
+          if (bar[i] === '-') notes[notes.length - 1].len += 2;
+          else if (bar[i] !== '.') {
+            notes.push({ s: i * 2, m: pitch(parseInt(bar[i], 12)), len: 2, acc: i % 4 === 0 });
+          }
+        }
+        return notes;
+      });
+    }
+    const melodyPattern = phrase(verse);
+    const climaxMelody = phrase(chorus);
+    const timbre = ['bell', 'piano', 'pluck', 'flute'][index % 4];
+    const level = 3 + 2 * band + (index % 8 >= 4 ? 1 : 0);
+    // 最后四小节回到主歌，末小节落回主和弦。
+    const built = buildSongEvents({
+      bpm, bars: 32, chords, melodyPattern, climaxMelody,
+      bassStyle: style.bass, timbre, arpMode: band > 0 || index % 2 === 1,
+      drumStyle: band && index % 3 === 1 ? 'breakbeat' : style.drum,
+      cadence: { bass: root - 24, notes: [1, 3, 5].map(n => pitch(n) - 12), lead: pitch(8) },
+    });
+    return {
+      ...built, id, title, bpm, collection: style.name, previewStart: 0.5 + 48 * 60 / bpm,
+      subtitle: style.name + ' · ' + { bell: '水晶钟琴', piano: '电钢琴', pluck: '弹拨合成器', flute: '电子长笛' }[timbre],
+      glyph: ['✧', '◈', '❖', '✦', '✿', '◐', '❄', '♫'][index % 8],
+      gradient: `linear-gradient(${105 + index % 8 * 20}deg, ${style.color}, ${style.shade})`,
+      stars: { easy: level - 2, normal: level, hard: level + 2 },
+      seed: 5000 + index * 117,
+    };
   }
 
   // 从本地音频解析结果构造曲目
@@ -679,7 +790,7 @@
   }
 
   RM.formatDuration = formatDuration;
-  RM.builtInSongs = createBuiltInSongs();
+  RM.builtInSongs = createBuiltInSongs().concat(tracks.map(arrangeTrack));
   RM.createCustomSong = createCustomSong;
   RM.buildChart = buildChart;
   RM.getSnakeLaneAt = getSnakeLaneAt;

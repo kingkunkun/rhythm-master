@@ -471,6 +471,16 @@
         osc2.type = 'triangle';
         osc2.frequency.setValueAtTime(freq * 2, time);
         filter.frequency.setValueAtTime(5200, time);
+      } else if (timbre === 'pluck') {
+        osc1.type = 'square';
+        osc2.type = 'triangle';
+        filter.frequency.setValueAtTime(3800, time);
+        filter.frequency.exponentialRampToValueAtTime(520, time + Math.min(dur, 0.14));
+      } else if (timbre === 'flute') {
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        osc2.detune.value = -5;
+        filter.frequency.setValueAtTime(1800, time);
       } else {
         // 明亮电钢琴音色
         osc1.type = 'triangle';
