@@ -3,7 +3,6 @@ package com.codex.rhythmmaster;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -12,6 +11,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -27,6 +27,8 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -127,7 +129,16 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        setContentView(webView);
+        // Keep the canvas and pointer coordinates in the same cutout-safe viewport.
+        FrameLayout viewport = new FrameLayout(this);
+        viewport.setBackgroundColor(Color.parseColor("#050816"));
+        viewport.addView(webView);
+        ViewCompat.setOnApplyWindowInsetsListener(viewport, (v, insets) -> {
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        setContentView(viewport);
         hideSystemBars();
         webView.loadUrl("file:///android_asset/www/index.html");
 
@@ -230,18 +241,6 @@ public class MainActivity extends AppCompatActivity {
                 }
             } catch (Exception ignored) {
             }
-        }
-
-        @JavascriptInterface
-        public void setOrientation(String mode) {
-            runOnUiThread(() -> {
-                if ("portrait".equalsIgnoreCase(mode)) {
-                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-                } else {
-                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-                }
-                hideSystemBars();
-            });
         }
     }
 }

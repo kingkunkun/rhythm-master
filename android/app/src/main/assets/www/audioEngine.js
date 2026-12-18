@@ -248,6 +248,7 @@
         g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + seconds);
         src.connect(g);
         g.connect(this.musicGain);
+        this.previewOrigin = ctx.currentTime - startOffset;
         src.start(ctx.currentTime, startOffset, seconds);
         this.bufferSource = src;
         this.previewTimer = setTimeout(() => this.stopPreview(), seconds * 1000);
@@ -259,6 +260,7 @@
       const previewStart = Math.min(song.previewStart || 0, Math.max(0, song.duration - seconds));
       const previewEnd = previewStart + seconds;
       const baseCtx = ctx.currentTime + 0.05;
+      this.previewOrigin = baseCtx - previewStart;
       let idx = 0;
       while (idx < events.length && events[idx].t < previewStart) idx++;
 

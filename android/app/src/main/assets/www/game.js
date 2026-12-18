@@ -49,6 +49,7 @@
     constructor() {
       this.audio = new RM.AudioEngine();
       this.songs = [...RM.builtInSongs];
+      this.collection = '';
       this.selectedSongId = this.songs[0].id;
       this.keyCount = 4;
       this.difficulty = 'normal';
@@ -109,6 +110,7 @@
       this._applySettingsToUI();
       this._renderSongList();
       this._updateSongDetail();
+      this._animateLobby();
       this._resizeCanvas();
       window.addEventListener('resize', () => this._resizeCanvas());
     }
@@ -128,7 +130,6 @@
         noFail: false,
         showKeyHints: !isTouchOrAndroid,
         vibrate: true,
-        orientation: 'landscape',
       };
       try {
         const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
@@ -174,8 +175,8 @@
         gameScreen: $('gameScreen'),
         songList: $('songList'),
         songCountBadge: $('songCountBadge'),
-        detailCover: $('detailCover'),
-        detailCoverGlyph: $('detailCoverGlyph'),
+        collectionGroup: $('collectionGroup'),
+        dancePreview: $('dancePreview'),
         detailBpm: $('detailBpm'),
         detailDuration: $('detailDuration'),
         detailStars: $('detailStars'),
@@ -194,7 +195,6 @@
 
         btnPreviewSong: $('btnPreviewSong'),
         btnStartGame: $('btnStartGame'),
-        btnToggleOrientation: $('btnToggleOrientation'),
         audioFileInput: $('audioFileInput'),
 
         hudSongTitle: $('hudSongTitle'),
@@ -283,36 +283,23 @@
         this._saveSettings();
       });
 
-      // 试听 / 开始 / 上传音乐 / 安卓横竖屏切换
-      if (typeof global.AndroidBridge !== 'undefined') {
-        const tag = document.querySelector('.brand-tag');
-        if (tag) tag.textContent = 'Android 触控版';
-        this.el.btnToggleOrientation.classList.remove('hidden');
-        this._syncOrientationButton();
-        try {
-          global.AndroidBridge.setOrientation(this.settings.orientation || 'landscape');
-        } catch (e) {}
-        this.el.btnToggleOrientation.addEventListener('click', () => {
-          this.settings.orientation = this.settings.orientation === 'portrait' ? 'landscape' : 'portrait';
-          this._saveSettings();
-          this._syncOrientationButton();
-          try {
-            global.AndroidBridge.setOrientation(this.settings.orientation);
-          } catch (e) {}
-        });
-      }
+      this._bindSegmented(this.el.collectionGroup, (name) => {
+        this.collection = name;
+        this.el.songList.scrollTop = 0;
+        this._selectSong(this._visibleSongs()[0]);
+      });
 
       this.el.btnPreviewSong.addEventListener('click', () => {
         const song = this.getSelectedSong();
         if (this.audio.isPreviewing) {
           this.audio.stopPreview();
-          this.el.btnPreviewSong.textContent = '🔊 试听旋律';
+          this.el.btnPreviewSong.textContent = '♫ 试听';
         } else {
           this.audio.previewSong(song, 12);
-          this.el.btnPreviewSong.textContent = '⏹ 停止试听';
+          this.el.btnPreviewSong.textContent = '■ 停止';
           setTimeout(() => {
             if (!this.audio.isPreviewing) {
-              this.el.btnPreviewSong.textContent = '🔊 试听旋律';
+              this.el.btnPreviewSong.textContent = '♫ 试听';
             }
           }, 12200);
         }
@@ -330,9 +317,7 @@
           const analysis = await this.audio.decodeAndAnalyzeFile(file);
           const customSong = RM.createCustomSong(file.name, analysis);
           this.songs.unshift(customSong);
-          this.selectedSongId = customSong.id;
-          this._renderSongList();
-          this._updateSongDetail();
+          this.el.collectionGroup.querySelector('button').click();
           this.showToast(`导入成功！识别速度 ${analysis.bpm} BPM，共 ${analysis.onsets.length} 个节拍点`);
         } catch (err) {
           console.error(err);
@@ -451,11 +436,27 @@
       return this.songs.find((s) => s.id === this.selectedSongId) || this.songs[0];
     }
 
+    _visibleSongs() {
+      return this.songs.filter(song => !this.collection ||
+        (!song.isCustom && (song.collection || '精选') === this.collection));
+    }
+
+    _selectSong(song) {
+      this.selectedSongId = song.id;
+      this.audio.stopPreview();
+      this.el.btnPreviewSong.textContent = '♫ 试听';
+      this._renderSongList();
+      this._updateSongDetail();
+    }
+
     _renderSongList() {
-      this.el.songCountBadge.textContent = `${this.songs.length} 首曲目`;
+      const songs = this._visibleSongs();
+      const scroll = this.el.songList.scrollTop;
+      this.el.songCountBadge.textContent = this.collection
+        ? `${songs.length} / ${this.songs.length} 首` : `共 ${songs.length} 首`;
       this.el.songList.innerHTML = '';
 
-      this.songs.forEach((song) => {
+      songs.forEach((song) => {
         const rec = this.records[this._recordKey(song.id, this.keyCount, this.difficulty)];
         const card = document.createElement('div');
         card.className = 'song-card' + (song.id === this.selectedSongId ? ' active' : '');
@@ -466,7 +467,7 @@
         card.innerHTML = `
           <div class="song-thumb" style="background:${song.gradient}">${song.glyph}</div>
           <div class="song-card-info">
-            <div class="song-card-title">${song.title}</div>
+            <div class="song-card-title"></div>
             <div class="song-card-meta">
               <span>${song.bpm} BPM</span>
               <span>·</span>
@@ -477,15 +478,32 @@
           </div>
           <div class="song-card-rank ${rankClass}">${rankText}</div>
         `;
-        card.addEventListener('click', () => {
-          this.selectedSongId = song.id;
-          this.audio.stopPreview();
-          this.el.btnPreviewSong.textContent = '🔊 试听旋律';
-          this._renderSongList();
-          this._updateSongDetail();
-        });
+        card.querySelector('.song-card-title').textContent = song.title;
+        card.addEventListener('click', () => this._selectSong(song));
         this.el.songList.appendChild(card);
       });
+      this.el.songList.scrollTop = scroll;
+    }
+
+    _animateLobby() {
+      const canvas = this.el.dancePreview;
+      const ctx = canvas.getContext('2d');
+      let last = -Infinity;
+      const frame = (now) => {
+        if (this.state !== 'lobby') return;
+        if (now - last >= 1000 / 30) {
+          const song = this.getSelectedSong();
+          const time = this.audio.isPreviewing
+            ? this.audio.ctx.currentTime - this.audio.previewOrigin : now / 1000;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          RM.drawDancer(ctx, canvas.width / 2, 0, canvas.height,
+            (time - (song.isCustom ? 0 : 0.5)) * song.bpm / 60, false);
+          last = now;
+        }
+        this.lobbyFrame = requestAnimationFrame(frame);
+      };
+      cancelAnimationFrame(this.lobbyFrame);
+      this.lobbyFrame = requestAnimationFrame(frame);
     }
 
     _updateSongDetail() {
@@ -493,8 +511,6 @@
       const stars = song.stars[this.difficulty] || 5;
       const starIcons = '★'.repeat(Math.min(5, Math.ceil(stars / 2))) + '☆'.repeat(Math.max(0, 5 - Math.ceil(stars / 2)));
 
-      this.el.detailCover.style.background = song.gradient;
-      this.el.detailCoverGlyph.textContent = song.glyph;
       this.el.detailBpm.textContent = `${song.bpm} BPM`;
       this.el.detailDuration.textContent = RM.formatDuration(song.duration);
       this.el.detailStars.textContent = `Lv.${stars} ${starIcons}`;
@@ -603,7 +619,7 @@
         : Math.min(w * 0.72, 660 + (this.keyCount - 4) * 55);
       const topWidth = bottomWidth * 0.31;
 
-      const topY = h * 0.13;
+      const topY = isPortrait ? Math.max(94, h * 0.14) : h * 0.13;
       const judgeY = h * (isPortrait ? 0.83 : 0.85);
       const bottomY = h * 0.985;
       const centerX = w * 0.5;
@@ -654,7 +670,7 @@
 
     startGame(song) {
       this.audio.stopPreview();
-      this.el.btnPreviewSong.textContent = '🔊 试听旋律';
+      this.el.btnPreviewSong.textContent = '♫ 试听';
       this.currentSong = song;
       this.chart = RM.buildChart(song, this.keyCount, this.difficulty);
 
@@ -768,6 +784,7 @@
       this.el.countdownOverlay.classList.add('hidden');
       this.el.gameScreen.classList.remove('active');
       this.el.lobbyScreen.classList.add('active');
+      this._animateLobby();
       this._renderSongList();
       this._updateSongDetail();
     }
@@ -1096,12 +1113,6 @@
       if (this.hp <= 0 && !this.settings.noFail && !this.settings.autoPlay) {
         this._finishGame(true);
       }
-    }
-
-    _syncOrientationButton() {
-      if (!this.el.btnToggleOrientation) return;
-      const isPort = this.settings.orientation === 'portrait';
-      this.el.btnToggleOrientation.textContent = isPort ? '📱 竖屏模式(点切横屏)' : '📱 横屏模式(点切竖屏)';
     }
 
     handleAndroidBack() {
@@ -1467,6 +1478,12 @@
 
       // 1. 深空舞台背景 + 音频频谱 + FEVER 霓虹氛围
       this._drawStageBackground(ctx, w, h, m);
+
+      // Keep the dancer outside the playable lanes and behind notes and effects.
+      const dancerHeight = Math.min(w * 0.32, h * 0.27);
+      const beat = (this.audio.getSongTime() - (this.currentSong.isCustom ? 0 : 0.5))
+        * this.currentSong.bpm / 60;
+      RM.drawDancer(ctx, w * 0.862, Math.max(m.topY, 72), dancerHeight, beat, this.feverActive);
 
       // 2. 3D 透视轨道底座、小节线、轨道分隔光束
       this._drawHighwayBase(ctx, m, songTime);
@@ -2234,6 +2251,7 @@
   RM.onAndroidPause = function () {
     if (!RM.app) return;
     RM.app.audio.stopPreview();
+    RM.app.el.btnPreviewSong.textContent = '♫ 试听';
     if (RM.app.state === 'playing') {
       RM.app.pauseGame();
     }
