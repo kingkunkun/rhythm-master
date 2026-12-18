@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="108"
+                android:endY="108"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#08163B" android:offset="0.0" />
+                <item android:color="#19104E" android:offset="0.55" />
+                <item android:color="#3A0D4A" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 透视霓虹轨道线条 -->
+    <path
+        android:pathData="M34,10 L14,108 M74,10 L94,108 M54,10 L54,108"
+        android:strokeAlpha="0.35"
+        android:strokeColor="#22E6FF"
+        android:strokeWidth="1.6" />
+</vector>

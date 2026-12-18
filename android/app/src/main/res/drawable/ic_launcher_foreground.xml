@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 外发光圆环 -->
+    <path
+        android:pathData="M54,22 A32,32 0 1,1 53.99,22 Z"
+        android:strokeColor="#22E6FF"
+        android:strokeWidth="3.2" />
+    <!-- 双八分音符主体 -->
+    <path android:pathData="M44,36 L68,31 L68,62 C68,66.4 64.2,70 59.5,70 C54.8,70 51,66.4 51,62 C51,57.6 54.8,54 59.5,54 C61.3,54 62.9,54.5 64.2,55.3 L64.2,40 L48,43.5 L48,67 C48,71.4 44.2,75 39.5,75 C34.8,75 31,71.4 31,67 C31,62.6 34.8,59 39.5,59 C41.3,59 42.9,59.5 44,60.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="72"
+                android:endY="76"
+                android:startX="32"
+                android:startY="30"
+                android:type="linear">
+                <item android:color="#6BF3FF" android:offset="0.0" />
+                <item android:color="#22E6FF" android:offset="0.45" />
+                <item android:color="#FF3CAC" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

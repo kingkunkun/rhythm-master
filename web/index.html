@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>节奏大师 HTML5 复刻版 · RHYTHM MASTER</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 背景动态星光与舞台光束 -->
+    <div class="bg-stage">
+      <div class="bg-orb orb-1"></div>
+      <div class="bg-orb orb-2"></div>
+      <div class="bg-grid"></div>
+    </div>
+
+    <!-- ==================== 1. 选歌大厅 ==================== -->
+    <section id="lobbyScreen" class="screen active">
+      <header class="lobby-header">
+        <div class="brand">
+          <div class="brand-icon">♪</div>
+          <div class="brand-text">
+            <h1>节奏大师 <span class="brand-tag">HTML5 复刻</span></h1>
+            <p class="brand-sub">RHYTHM MASTER · 多指触控音乐节奏</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="btnToggleOrientation" class="btn btn-ghost btn-sm hidden" title="切换横屏/竖屏">📱 切换横/竖屏</button>
+          <label class="btn btn-ghost btn-sm upload-btn" title="导入本地 MP3/WAV/OGG 自动生成谱面">
+            <span>📂 导入本地音乐</span>
+            <input type="file" id="audioFileInput" accept="audio/*" hidden />
+          </label>
+          <button id="btnOpenSettings" class="btn btn-ghost btn-sm">⚙ 设置/校准</button>
+        </div>
+      </header>
+
+      <main class="lobby-main">
+        <!-- 左侧：曲目列表 -->
+        <div class="song-list-panel glass-panel">
+          <div class="panel-title">
+            <span>🎵 曲目选择</span>
+            <span id="songCountBadge" class="badge">4 首内置曲</span>
+          </div>
+          <div id="songList" class="song-list"></div>
+        </div>
+
+        <!-- 右侧：曲目详情 + 模式/难度/流速选择 -->
+        <div class="song-detail-panel glass-panel">
+          <div class="detail-hero">
+            <div id="detailCover" class="cover-disc">
+              <div class="disc-ring"></div>
+              <div class="disc-core" id="detailCoverGlyph">♪</div>
+            </div>
+            <div class="detail-meta">
+              <div class="detail-badges">
+                <span id="detailBpm" class="pill pill-cyan">128 BPM</span>
+                <span id="detailDuration" class="pill pill-purple">01:15</span>
+                <span id="detailStars" class="pill pill-gold">Lv.5 ★★★★★</span>
+              </div>
+              <h2 id="detailTitle">卡农电音变奏</h2>
+              <p id="detailSubtitle" class="detail-subtitle">Canon Electro Remix · 经典节奏大师风</p>
+              <div class="record-bar">
+                <div class="record-item">
+                  <span class="record-label">最高分</span>
+                  <strong id="detailBestScore">0</strong>
+                </div>
+                <div class="record-item">
+                  <span class="record-label">最高评价</span>
+                  <strong id="detailBestRank" class="rank-inline">--</strong>
+                </div>
+                <div class="record-item">
+                  <span class="record-label">最大连击</span>
+                  <strong id="detailBestCombo">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 经典节奏大师参数区 -->
+          <div class="selector-grid">
+            <div class="selector-group">
+              <label>按键模式</label>
+              <div class="segmented" id="keyModeGroup">
+                <button class="seg-btn active" data-val="4">4键</button>
+                <button class="seg-btn" data-val="5">5键</button>
+                <button class="seg-btn" data-val="6">6键</button>
+              </div>
+            </div>
+
+            <div class="selector-group">
+              <label>曲目难度</label>
+              <div class="segmented" id="diffGroup">
+                <button class="seg-btn" data-val="easy">简单</button>
+                <button class="seg-btn active" data-val="normal">一般</button>
+                <button class="seg-btn" data-val="hard">困难</button>
+              </div>
+            </div>
+
+            <div class="selector-group">
+              <label>下落速度</label>
+              <div class="segmented" id="speedGroup">
+                <button class="seg-btn" data-val="1">1x</button>
+                <button class="seg-btn" data-val="2">2x</button>
+                <button class="seg-btn active" data-val="3">3x</button>
+                <button class="seg-btn" data-val="4">4x</button>
+                <button class="seg-btn" data-val="5">5x</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 辅助开关 -->
+          <div class="quick-toggles">
+            <label class="toggle-chip">
+              <input type="checkbox" id="chkAutoPlay" />
+              <span>🤖 自动演示 (AutoPlay)</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="chkNoFail" />
+              <span>🛡 练习不死模式</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="chkHitSfx" checked />
+              <span>🔔 打击音效</span>
+            </label>
+          </div>
+
+          <!-- 四种经典音符手势说明 -->
+          <div class="note-guide">
+            <div class="guide-item">
+              <span class="guide-swatch swatch-tap"></span>
+              <div>
+                <strong>单键音符</strong>
+                <span>落到判定线时点击</span>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-swatch swatch-hold"></span>
+              <div>
+                <strong>长条音符</strong>
+                <span>按住不放直至尾端</span>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-swatch swatch-flick">→</span>
+              <div>
+                <strong>箭头滑键</strong>
+                <span>触碰并沿箭头滑动</span>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-swatch swatch-snake">∿</span>
+              <div>
+                <strong>蛇形滑条</strong>
+                <span>按住随折线轨迹滑动</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="start-bar">
+            <button id="btnPreviewSong" class="btn btn-secondary">🔊 试听旋律</button>
+            <button id="btnStartGame" class="btn btn-primary btn-start">
+              <span>▶ 开始闯关</span>
+              <small>支持多指触控 / 鼠标拖拽 / 键盘</small>
+            </button>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== 2. 演奏游戏界面 ==================== -->
+    <section id="gameScreen" class="screen">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- 顶部 HUD -->
+      <div class="game-hud">
+        <div class="hud-left">
+          <div class="hud-song-row">
+            <span id="hudSongTitle" class="hud-title">卡农电音变奏</span>
+            <span id="hudModeBadge" class="hud-mode">4K · 一般 · 3x</span>
+            <span id="hudAutoBadge" class="hud-auto hidden">AUTO</span>
+          </div>
+          <div class="hp-wrap">
+            <span class="hp-label">HP</span>
+            <div class="hp-bar-bg">
+              <div id="hpBarFill" class="hp-bar-fill" style="width: 100%"></div>
+            </div>
+            <span id="hpText" class="hp-text">100%</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="score-block">
+            <div id="hudScore" class="hud-score">0000000</div>
+            <div class="hud-substats">
+              <span id="hudAcc">100.00%</span>
+              <span id="hudFeverBadge" class="fever-pill hidden">FEVER ×2</span>
+            </div>
+          </div>
+          <button id="btnPause" class="btn-pause" title="暂停 (ESC)">❚❚</button>
+        </div>
+      </div>
+
+      <!-- 歌曲进度条 -->
+      <div class="song-progress-track">
+        <div id="songProgressFill" class="song-progress-fill"></div>
+      </div>
+
+      <!-- 倒计时提示 -->
+      <div id="countdownOverlay" class="countdown-overlay hidden">
+        <div id="countdownText" class="countdown-text">3</div>
+      </div>
+
+      <!-- 暂停弹窗 -->
+      <div id="pauseModal" class="modal-backdrop hidden">
+        <div class="modal-card glass-panel">
+          <h2>游戏暂停</h2>
+          <p id="pauseSongInfo" class="modal-sub">卡农电音变奏 · 4K 一般</p>
+          <div class="pause-actions">
+            <button id="btnResume" class="btn btn-primary">▶ 继续游戏</button>
+            <button id="btnRestart" class="btn btn-secondary">↻ 重新开始</button>
+            <button id="btnPauseSettings" class="btn btn-ghost">⚙ 延迟与音效</button>
+            <button id="btnQuitToLobby" class="btn btn-danger">✕ 返回选歌</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结算界面 -->
+      <div id="resultModal" class="modal-backdrop hidden">
+        <div class="modal-card result-card glass-panel">
+          <div class="result-top">
+            <div>
+              <div id="resultStatusTag" class="result-status">STAGE CLEAR</div>
+              <h2 id="resultSongTitle">卡农电音变奏</h2>
+              <p id="resultModeInfo" class="modal-sub">4键 · 一般 · 3x</p>
+            </div>
+            <div id="resultRankStamp" class="rank-stamp rank-sss">SSS</div>
+          </div>
+
+          <div id="resultBadges" class="result-badges"></div>
+
+          <div class="result-score-row">
+            <div class="result-big-stat">
+              <span>总分 SCORE</span>
+              <strong id="resultScore">0</strong>
+            </div>
+            <div class="result-big-stat">
+              <span>最大连击 MAX COMBO</span>
+              <strong id="resultMaxCombo">0</strong>
+            </div>
+            <div class="result-big-stat">
+              <span>准确率 ACCURACY</span>
+              <strong id="resultAccuracy">100.00%</strong>
+            </div>
+          </div>
+
+          <div class="judge-breakdown">
+            <div class="judge-cell judge-perfect">
+              <span>PERFECT</span>
+              <strong id="resPerfect">0</strong>
+            </div>
+            <div class="judge-cell judge-great">
+              <span>GREAT</span>
+              <strong id="resGreat">0</strong>
+            </div>
+            <div class="judge-cell judge-miss">
+              <span>MISS</span>
+              <strong id="resMiss">0</strong>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button id="btnResultReplay" class="btn btn-primary">↻ 再玩一次</button>
+            <button id="btnResultLobby" class="btn btn-secondary">♪ 返回选歌</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 设置弹窗 ==================== -->
+    <div id="settingsModal" class="modal-backdrop hidden">
+      <div class="modal-card glass-panel settings-card">
+        <div class="modal-head">
+          <h2>⚙ 游戏设置与延迟校准</h2>
+          <button id="btnCloseSettings" class="btn-icon-close">✕</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>音频延迟补偿 (Offset)</span>
+            <strong id="valOffset">0 ms</strong>
+          </div>
+          <input type="range" id="rngOffset" min="-150" max="150" step="5" value="0" />
+          <small class="setting-hint">蓝牙耳机感觉音符偏晚可向负方向调，偏早可向正方向调</small>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>音乐音量</span>
+            <strong id="valMusicVol">80%</strong>
+          </div>
+          <input type="range" id="rngMusicVol" min="0" max="100" step="5" value="80" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <span>打击音效音量</span>
+            <strong id="valSfxVol">75%</strong>
+          </div>
+          <input type="range" id="rngSfxVol" min="0" max="100" step="5" value="75" />
+        </div>
+
+        <div class="setting-row setting-checks">
+          <label class="toggle-chip">
+            <input type="checkbox" id="chkShowKeyHints" checked />
+            <span>显示键盘提示 (D F J K)</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chkVibrate" checked />
+            <span>触屏震动反馈</span>
+          </label>
+        </div>
+
+        <div class="calibration-box">
+          <div class="cal-info">
+            <strong>节拍校准器</strong>
+            <span>跟着节拍点击下方按钮自动测算偏移</span>
+          </div>
+          <div class="cal-controls">
+            <button id="btnCalToggle" class="btn btn-secondary btn-sm">▶ 开启节拍器</button>
+            <button id="btnCalTap" class="btn btn-primary btn-sm" disabled>👆 随拍点击</button>
+          </div>
+          <div id="calResult" class="cal-result">尚未测试</div>
+        </div>
+
+        <div class="modal-foot">
+          <button id="btnResetSettings" class="btn btn-ghost btn-sm">恢复默认</button>
+          <button id="btnSaveSettings" class="btn btn-primary btn-sm">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 全局提示 Toast -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="audioEngine.js"></script>
+  <script src="songs.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
